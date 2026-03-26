@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CKD Quality Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+TC:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07090f;
+  --surface:#0d111c;
+  --surface2:#131825;
+  --surface3:#1a2235;
+  --border:#1e2a40;
+  --border2:#253350;
+  --teal:#0db8a8;
+  --teal-dim:#072f2c;
+  --blue:#3b7dd8;
+  --blue-dim:#0e1e3a;
+  --amber:#d4a017;
+  --amber-dim:#2e2000;
+  --red:#e24b4a;
+  --red-dim:#2a0f0f;
+  --green:#1d9e75;
+  --green-dim:#072318;
+  --purple:#7c5cbf;
+  --text-1:#e8edf5;
+  --text-2:#8b97ae;
+  --text-3:#4a5568;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans TC',sans-serif;
+}
+html{font-family:var(--sans);background:var(--bg);color:var(--text-1);font-size:14px;line-height:1.5}
+button{font-family:var(--sans);cursor:pointer}
+input,select{font-family:var(--sans)}
+
+/* ── Layout ── */
+.app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:220px;min-width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto}
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:52px;min-height:52px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px}
+.content{flex:1;overflow-y:auto;padding:28px 32px;background:var(--bg)}
+
+/* ── Sidebar ── */
+.sidebar-logo{padding:20px 16px 12px;border-bottom:1px solid var(--border)}
+.logo-mark{font-family:var(--mono);font-size:11px;font-weight:500;color:var(--teal);letter-spacing:0.12em;text-transform:uppercase}
+.logo-name{font-size:13px;font-weight:600;color:var(--text-1);margin-top:2px}
+.logo-sub{font-size:11px;color:var(--text-3);margin-top:1px}
+
+.nav-section{padding:16px 0 8px}
+.nav-label{font-family:var(--mono);font-size:10px;color:var(--text-3);letter-spacing:0.1em;text-transform:uppercase;padding:0 16px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 16px;color:var(--text-2);font-size:13px;cursor:pointer;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{background:var(--surface2);color:var(--text-1)}
+.nav-item.active{background:var(--blue-dim);color:var(--blue);border-left-color:var(--blue)}
+.nav-icon{width:16px;height:16px;opacity:.7;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+
+.sidebar-footer{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border)}
+.user-pill{display:flex;align-items:center;gap:10px}
+.user-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:500;flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:12px;font-weight:500;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-role{font-family:var(--mono);font-size:10px;color:var(--text-3)}
+
+/* ── Topbar ── */
+.topbar-title{font-size:14px;font-weight:500;color:var(--text-1);flex:1}
+.role-switcher{display:flex;align-items:center;gap:8px}
+.role-select{background:var(--surface2);border:1px solid var(--border2);color:var(--text-1);font-size:12px;padding:5px 10px;border-radius:5px;outline:none;cursor:pointer}
+.role-label{font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em}
+.role-badge{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:3px;font-weight:500;letter-spacing:.04em}
+
+/* ── Panels ── */
+.page{display:none}
+.page.active{display:block}
+
+/* ── Section headers ── */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.section-title{font-size:18px;font-weight:600;color:var(--text-1)}
+.section-sub{font-size:12px;color:var(--text-3);font-family:var(--mono);margin-top:2px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:5px;font-size:12px;font-weight:500;border:none;transition:all .15s;cursor:pointer}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:#2d6bc7}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text-2)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text-1)}
+
+/* ── KPI Cards ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:28px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.teal::before{background:var(--teal)}
+.kpi-card.blue::before{background:var(--blue)}
+.kpi-card.amber::before{background:var(--amber)}
+.kpi-card.red::before{background:var(--red)}
+.kpi-card.green::before{background:var(--green)}
+.kpi-card.purple::before{background:var(--purple)}
+.kpi-label{font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.kpi-value{font-family:var(--mono);font-size:28px;font-weight:500;color:var(--text-1);line-height:1}
+.kpi-unit{font-size:12px;color:var(--text-3);margin-left:3px}
+.kpi-change{font-size:11px;margin-top:6px}
+.kpi-change.up{color:var(--green)}
+.kpi-change.down{color:var(--red)}
+.kpi-change.neutral{color:var(--text-3)}
+
+/* ── Charts ── */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:28px}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px}
+.chart-title{font-size:13px;font-weight:500;color:var(--text-1);margin-bottom:4px}
+.chart-sub{font-size:11px;color:var(--text-3);font-family:var(--mono);margin-bottom:16px}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-label{font-size:12px;color:var(--text-2);width:110px;text-align:right;flex-shrink:0}
+.bar-track{flex:1;background:var(--surface3);border-radius:3px;height:8px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.bar-pct{font-family:var(--mono);font-size:11px;color:var(--text-2);width:38px;text-align:right;flex-shrink:0}
+.donut-wrap{display:flex;justify-content:center;align-items:center;margin:8px 0}
+.donut-legend{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-2)}
+.legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* ── Tables ── */
+.table-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:20px}
+.table-toolbar{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border)}
+.search-input{background:var(--surface2);border:1px solid var(--border);color:var(--text-1);font-size:12px;padding:6px 10px;border-radius:5px;outline:none;width:220px}
+.search-input:focus{border-color:var(--blue)}
+.search-input::placeholder{color:var(--text-3)}
+table{width:100%;border-collapse:collapse}
+thead th{padding:10px 16px;font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.08em;text-align:left;border-bottom:1px solid var(--border);background:var(--surface2);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:11px 16px;font-size:12px;color:var(--text-2)}
+tbody td.bold{font-weight:500;color:var(--text-1)}
+.stage-badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:3px;font-weight:500}
+.status-dot{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* ── Pagination ── */
+.pagination{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border)}
+.page-info{font-family:var(--mono);font-size:11px;color:var(--text-3)}
+.page-btns{display:flex;gap:4px}
+.page-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text-2);font-size:11px;padding:4px 10px;border-radius:4px;cursor:pointer}
+.page-btn.active{background:var(--blue-dim);border-color:var(--blue);color:var(--blue)}
+
+/* ── Patient detail ── */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.detail-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px}
+.detail-card-title{font-size:12px;font-weight:500;color:var(--text-1);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.detail-row:last-child{border-bottom:none}
+.detail-key{font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em}
+.detail-val{font-size:12px;color:var(--text-2)}
+.detail-val.highlight{color:var(--teal);font-weight:500;font-family:var(--mono)}
+
+/* ── RBAC matrix ── */
+.matrix-table{width:100%;border-collapse:collapse;font-size:11px}
+.matrix-table th{padding:8px 12px;font-family:var(--mono);font-size:9px;color:var(--text-3);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--border);text-align:center}
+.matrix-table th:first-child{text-align:left}
+.matrix-table td{padding:7px 12px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-3)}
+.matrix-table td:first-child{text-align:left;font-size:11px;color:var(--text-2);font-weight:500}
+.matrix-table tr:last-child td{border-bottom:none}
+.matrix-table tr:hover td{background:var(--surface2)}
+.perm-full{color:var(--green);font-size:13px}
+.perm-partial{color:var(--amber);font-size:13px}
+.perm-none{color:var(--text-3);font-size:11px;opacity:.4}
+
+/* ── Forbidden overlay ── */
+.forbidden{display:flex;flex-direction:column;align-items:center;justify-content:center;height:60vh;gap:12px;text-align:center}
+.forbidden-icon{font-size:40px;opacity:.3}
+.forbidden-title{font-size:18px;font-weight:500;color:var(--text-2)}
+.forbidden-msg{font-size:13px;color:var(--text-3);max-width:320px}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:9px 16px;font-size:12px;color:var(--text-3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab:hover{color:var(--text-2)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ── Physician scorecard ── */
+.scorecard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.score-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px}
+.score-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.score-name{font-size:13px;font-weight:500;color:var(--text-1)}
+.score-panel{font-family:var(--mono);font-size:10px;color:var(--text-3)}
+.score-metrics{display:flex;flex-direction:column;gap:8px}
+.score-metric-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.score-metric-name{font-size:11px;color:var(--text-3);flex:1}
+.score-bar-wrap{flex:1.5;display:flex;align-items:center;gap:6px}
+.score-bar-track{flex:1;background:var(--surface3);border-radius:2px;height:5px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:2px}
+.score-pct{font-family:var(--mono);font-size:10px;width:34px;text-align:right;color:var(--text-2)}
+
+/* ── Animations ── */
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.page.active{animation:fadein .2s ease}
+.kpi-card{animation:fadein .25s ease both}
+.kpi-card:nth-child(2){animation-delay:.04s}
+.kpi-card:nth-child(3){animation-delay:.08s}
+.kpi-card:nth-child(4){animation-delay:.12s}
+.kpi-card:nth-child(5){animation-delay:.16s}
+.kpi-card:nth-child(6){animation-delay:.2s}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── Tag ── */
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:3px;border:1px solid}
+.tag-teal{color:var(--teal);border-color:var(--teal);background:var(--teal-dim)}
+.tag-blue{color:var(--blue);border-color:var(--blue);background:var(--blue-dim)}
+.tag-amber{color:var(--amber);border-color:var(--amber);background:var(--amber-dim)}
+.tag-red{color:var(--red);border-color:var(--red);background:var(--red-dim)}
+.tag-green{color:var(--green);border-color:var(--green);background:var(--green-dim)}
+
+/* ── Blurred PII mask ── */
+.pii-masked{filter:blur(4px);user-select:none;pointer-events:none;color:var(--text-2)}
+.pii-note{font-size:10px;color:var(--amber);font-family:var(--mono);display:flex;align-items:center;gap:4px;padding:6px 10px;background:var(--amber-dim);border-radius:4px;border:1px solid var(--amber);margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">CKD · QD</div>
+    <div class="logo-name">Chi Mei Hospital</div>
+    <div class="logo-sub">奇美醫院 腎臟科</div>
+  </div>
+
+  <nav class="nav-section" id="sidebar-nav"></nav>
+
+  <div class="sidebar-footer">
+    <div class="user-pill">
+      <div class="user-avatar" id="user-avatar"></div>
+      <div class="user-info">
+        <div class="user-name" id="user-name-label"></div>
+        <div class="user-role" id="user-role-label"></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">儀表板</div>
+    <div class="role-switcher">
+      <span class="role-label">切換角色 Demo</span>
+      <select class="role-select" id="role-select" onchange="setRole(this.value)">
+        <option value="ADMIN">ADMIN — 系統管理員</option>
+        <option value="NEPHROLOGIST" selected>NEPHROLOGIST — 腎臟科醫師</option>
+        <option value="PHYSICIAN">PHYSICIAN — 一般科醫師</option>
+        <option value="NURSE">NURSE — 護理師</option>
+        <option value="PHARMACIST">PHARMACIST — 藥師</option>
+        <option value="ANALYST">ANALYST — 資料分析師</option>
+        <option value="READONLY">READONLY — 唯讀</option>
+      </select>
+      <span class="role-badge" id="role-badge"></span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ── DASHBOARD PAGE ── -->
+    <div class="page active" id="page-dashboard">
+      <div class="section-head">
+        <div>
+          <div class="section-title">品質指標總覽</div>
+          <div class="section-sub">2025 Q1 · 活躍 CKD 病患 1,247 人</div>
+        </div>
+        <div style="display:flex;gap:8px" id="dash-actions"></div>
+      </div>
+
+      <!-- Standard KPIs -->
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px">全院指標 — All Patients (N=1,247)</div>
+      <div class="kpi-grid">
+        <div class="kpi-card teal">
+          <div class="kpi-label">BP 控制率</div>
+          <div><span class="kpi-value">68.4</span><span class="kpi-unit">%</span></div>
+          <div class="kpi-change up">↑ 3.2% vs Q4</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">SGLT-2i 使用率</div>
+          <div><span class="kpi-value">42.1</span><span class="kpi-unit">%</span></div>
+          <div class="kpi-change up">↑ 8.6% vs Q4</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kpi-label">計畫性透析率</div>
+          <div><span class="kpi-value">55.8</span><span class="kpi-unit">%</span></div>
+          <div class="kpi-change down">↓ 2.4% vs Q4</div>
+        </div>
+        <div class="kpi-card purple">
+          <div class="kpi-label">Pre-ESRD 衛教率</div>
+          <div><span class="kpi-value">61.2</span><span class="kpi-unit">%</span></div>
+          <div class="kpi-change up">↑ 5.0% vs Q4</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-label">30天內再住院</div>
+          <div><span class="kpi-value">84</span><span class="kpi-unit">件</span></div>
+          <div class="kpi-change down">↑ 12件 vs Q4</div>
+        </div>
+      </div>
+
+      <!-- ── 適格病患指標 categorized ── -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;margin-top:24px">
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;letter-spacing:.1em">適格病患指標 — Eligible-Denominator Metrics</div>
+        <span style="color:var(--teal);font-size:9px;padding:2px 7px;background:var(--teal-dim);border:1px solid var(--teal);border-radius:3px">v2.1</span>
+        <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-3)">分母 = 各類適格病患數</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:28px">
+
+        <!-- ── 類別 1：疾病控制 ── -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <div style="background:var(--green-dim);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px">
+            <div style="width:3px;height:16px;background:var(--green);border-radius:2px;flex-shrink:0"></div>
+            <div>
+              <div style="font-family:var(--mono);font-size:10px;font-weight:500;color:var(--green);text-transform:uppercase;letter-spacing:.08em">疾病控制</div>
+              <div style="font-size:10px;color:var(--text-3);margin-top:1px">Disease Control</div>
+            </div>
+          </div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+
+            <!-- DM 血糖控制 -->
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+                <div style="font-size:12px;color:var(--text-1);font-weight:500">DM 血糖控制率</div>
+                <div style="font-family:var(--mono);font-size:18px;font-weight:500;color:var(--green)">58.2%</div>
+              </div>
+              <div class="bar-track" style="height:5px;margin-bottom:4px"><div class="bar-fill" style="width:58.2%;background:var(--green)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3)">
+                <span>HbA1c &lt;7.0% · DM 病患 N=631</span>
+                <span class="kpi-change up" style="font-size:10px">↑ 4.1%</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <div style="flex:1;background:var(--surface2);border-radius:5px;padding:5px 8px">
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">中位數 HbA1c</div>
+                  <div style="font-family:var(--mono);font-size:13px;color:var(--amber);font-weight:500;margin-top:2px">7.4%</div>
+                </div>
+                <div style="flex:1;background:var(--surface2);border-radius:5px;padding:5px 8px">
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">未達標</div>
+                  <div style="font-family:var(--mono);font-size:13px;color:var(--red);font-weight:500;margin-top:2px">264 人</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- eGFR 穩定率 -->
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+                <div style="font-size:12px;color:var(--text-1);font-weight:500">eGFR 穩定率</div>
+                <div style="font-family:var(--mono);font-size:18px;font-weight:500;color:var(--teal)">71.8%</div>
+              </div>
+              <div class="bar-track" style="height:5px;margin-bottom:4px"><div class="bar-fill" style="width:71.8%;background:var(--teal)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3)">
+                <span>eGFR slope &gt;−5 ml/min/yr · N=1,247</span>
+                <span class="kpi-change up" style="font-size:10px">↑ 1.8%</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <div style="flex:1;background:var(--surface2);border-radius:5px;padding:5px 8px">
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">中位數 slope</div>
+                  <div style="font-family:var(--mono);font-size:13px;color:var(--amber);font-weight:500;margin-top:2px">−3.6</div>
+                </div>
+                <div style="flex:1;background:var(--surface2);border-radius:5px;padding:5px 8px">
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">快速進展</div>
+                  <div style="font-family:var(--mono);font-size:13px;color:var(--red);font-weight:500;margin-top:2px">352 人</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- HTN 血壓控制 -->
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+                <div style="font-size:12px;color:var(--text-1);font-weight:500">HTN 血壓控制率</div>
+                <div style="font-family:var(--mono);font-size:18px;font-weight:500;color:var(--teal)">68.4%</div>
+              </div>
+              <div class="bar-track" style="height:5px;margin-bottom:4px"><div class="bar-fill" style="width:68.4%;background:var(--teal)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3)">
+                <span>BP &lt;130/80 mmHg · 全體 N=1,247</span>
+                <span class="kpi-change up" style="font-size:10px">↑ 3.2%</span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:6px">
+                <div style="flex:1;background:var(--surface2);border-radius:5px;padding:5px 8px">
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">平均 SBP (90d)</div>
+                  <div style="font-family:var(--mono);font-size:13px;color:var(--amber);font-weight:500;margin-top:2px">132 mmHg</div>
+                </div>
+                <div style="flex:1;background:var(--surface2);border-radius:5px;padding:5px 8px">
+                  <div style="font-family:var(--mono);font-size:9px;color:var(--text-3)">未達標</div>
+                  <div style="font-family:var(--mono);font-size:13px;color:var(--red);font-weight:500;margin-top:2px">395 人</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── 類別 2：指標追蹤 ── -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <div style="background:var(--blue-dim);border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px">
+            <div style="width:3px;height:16px;background:var(--blue);border-radius:2px;flex-shrink:0"></div>
+            <div>
+              <div style="font-family:var(--mono);font-size:10px;font-weight:500;color:var(--blue);text-transform:uppercase;letter-spacing:.08em">指標追蹤</div>
+              <div style="font-size:10px;color:var(--text-3);margin-top:1px">Lab Monitoring</div>
+            </div>
+          </div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+
+            <!-- uACR -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="flex:1">
+                <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:3px">uACR 年度檢測率</div>
+                <div style="font-size:10px;color:var(--text-3)">DM / HTN 適格 N=1,012</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--blue)">79.4%</div>
+                <div style="font-size:9px;color:var(--green)">↑ 3.2%</div>
+              </div>
+            </div>
+            <div class="bar-track" style="height:4px;margin-top:-4px"><div class="bar-fill" style="width:79.4%;background:var(--blue)"></div></div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- HbA1c monitoring -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="flex:1">
+                <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:3px">HbA1c 定期監測率</div>
+                <div style="font-size:10px;color:var(--text-3)">DM 病患 · 每 3 個月 N=631</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--blue)">83.2%</div>
+                <div style="font-size:9px;color:var(--green)">↑ 2.1%</div>
+              </div>
+            </div>
+            <div class="bar-track" style="height:4px;margin-top:-4px"><div class="bar-fill" style="width:83.2%;background:var(--blue)"></div></div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- CKD-MBD monitoring -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="flex:1">
+                <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:3px">CKD-MBD 監測完整率</div>
+                <div style="font-size:10px;color:var(--text-3)">Ca / P / PTH · G3b+ N=723</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--amber)">61.7%</div>
+                <div style="font-size:9px;color:var(--red)">↓ 1.5%</div>
+              </div>
+            </div>
+            <div class="bar-track" style="height:4px;margin-top:-4px"><div class="bar-fill" style="width:61.7%;background:var(--amber)"></div></div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- Anemia monitoring -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <div style="flex:1">
+                <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:3px">貧血指標監測率</div>
+                <div style="font-size:10px;color:var(--text-3)">Hgb · G3a+ N=987</div>
+              </div>
+              <div style="text-align:right">
+                <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--blue)">88.1%</div>
+                <div style="font-size:9px;color:var(--green)">↑ 0.9%</div>
+              </div>
+            </div>
+            <div class="bar-track" style="height:4px;margin-top:-4px"><div class="bar-fill" style="width:88.1%;background:var(--blue)"></div></div>
+
+          </div>
+        </div>
+
+        <!-- ── 類別 3：用藥情形 ── -->
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+          <div style="background:#1a0f38;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:8px">
+            <div style="width:3px;height:16px;background:var(--purple);border-radius:2px;flex-shrink:0"></div>
+            <div>
+              <div style="font-family:var(--mono);font-size:10px;font-weight:500;color:var(--purple);text-transform:uppercase;letter-spacing:.08em">用藥情形</div>
+              <div style="font-size:10px;color:var(--text-3);margin-top:1px">Medication Status</div>
+            </div>
+          </div>
+          <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+
+            <!-- SGLT-2i eligible -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:2px">SGLT-2i</div>
+                  <div style="font-size:10px;color:var(--text-3)">DM+CKD G2–G4 N=631</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--purple)">42.1%</div>
+                  <div style="font-size:9px;color:var(--green)">↑ 8.6%</div>
+                </div>
+              </div>
+              <div class="bar-track" style="height:4px;margin-top:5px"><div class="bar-fill" style="width:42.1%;background:var(--purple)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-top:4px">
+                <span>Care gap</span><span style="font-family:var(--mono);color:var(--amber)">366 人未處方</span>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- RAASi eligible -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:2px">RAASi</div>
+                  <div style="font-size:10px;color:var(--text-3)">uACR ≥30 mg/g N=894</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--purple)">74.6%</div>
+                  <div style="font-size:9px;color:var(--green)">↑ 2.3%</div>
+                </div>
+              </div>
+              <div class="bar-track" style="height:4px;margin-top:5px"><div class="bar-fill" style="width:74.6%;background:var(--purple)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-top:4px">
+                <span>ACEi / ARB · Care gap</span><span style="font-family:var(--mono);color:var(--red)">228 人未處方</span>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- Finerenone eligible -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:2px">Finerenone</div>
+                  <div style="font-size:10px;color:var(--text-3)">FIDELIO criteria N=287</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--purple)">18.5%</div>
+                  <div style="font-size:9px;color:var(--green)">↑ 6.2%</div>
+                </div>
+              </div>
+              <div class="bar-track" style="height:4px;margin-top:5px"><div class="bar-fill" style="width:18.5%;background:var(--purple)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-top:4px">
+                <span>T2DM+G2–G4+uACR≥300 · Care gap</span><span style="font-family:var(--mono);color:var(--amber)">234 人</span>
+              </div>
+            </div>
+
+            <div style="height:1px;background:var(--border)"></div>
+
+            <!-- Statin -->
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="flex:1">
+                  <div style="font-size:11px;color:var(--text-1);font-weight:500;margin-bottom:2px">Statin</div>
+                  <div style="font-size:10px;color:var(--text-3)">CKD G1–G5 (非透析) N=1,142</div>
+                </div>
+                <div style="text-align:right">
+                  <div style="font-family:var(--mono);font-size:16px;font-weight:500;color:var(--teal)">66.3%</div>
+                  <div style="font-size:9px;color:var(--green)">↑ 1.4%</div>
+                </div>
+              </div>
+              <div class="bar-track" style="height:4px;margin-top:5px"><div class="bar-fill" style="width:66.3%;background:var(--teal)"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-3);margin-top:4px">
+                <span>Care gap</span><span style="font-family:var(--mono);color:var(--amber)">385 人未處方</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div><!-- /適格病患指標 -->
+
+            <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">各 CKD 分期品質指標達成率</div>
+          <div class="chart-sub">綜合品質評分 · 按 KDIGO G-stage · 2025 Q1</div>
+          <div class="bar-row"><div class="bar-label">G1 / G2</div><div class="bar-track"><div class="bar-fill" style="width:82%;background:var(--green)"></div></div><div class="bar-pct">82%</div></div>
+          <div class="bar-row"><div class="bar-label">G3a</div><div class="bar-track"><div class="bar-fill" style="width:74%;background:var(--teal)"></div></div><div class="bar-pct">74%</div></div>
+          <div class="bar-row"><div class="bar-label">G3b</div><div class="bar-track"><div class="bar-fill" style="width:66%;background:var(--blue)"></div></div><div class="bar-pct">66%</div></div>
+          <div class="bar-row"><div class="bar-label">G4</div><div class="bar-track"><div class="bar-fill" style="width:53%;background:var(--amber)"></div></div><div class="bar-pct">53%</div></div>
+          <div class="bar-row"><div class="bar-label">G5 / G5D</div><div class="bar-track"><div class="bar-fill" style="width:41%;background:var(--red)"></div></div><div class="bar-pct">41%</div></div>
+
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">病患分佈 — CKD Stage</div>
+          <div class="chart-sub">N = 1,247</div>
+          <div class="donut-wrap">
+            <svg width="140" height="140" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="var(--surface3)" stroke-width="3.8"/>
+              <!-- G1/G2: 12% = 43.2 -->
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#1d9e75" stroke-width="3.8" stroke-dasharray="12 88" stroke-dashoffset="25" transform="rotate(-90 18 18)"/>
+              <!-- G3a: 18% -->
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#0db8a8" stroke-width="3.8" stroke-dasharray="18 82" stroke-dashoffset="13" transform="rotate(-90 18 18)"/>
+              <!-- G3b: 24% -->
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#3b7dd8" stroke-width="3.8" stroke-dasharray="24 76" stroke-dashoffset="-5" transform="rotate(-90 18 18)"/>
+              <!-- G4: 28% -->
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#d4a017" stroke-width="3.8" stroke-dasharray="28 72" stroke-dashoffset="-29" transform="rotate(-90 18 18)"/>
+              <!-- G5/G5D: 18% -->
+              <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e24b4a" stroke-width="3.8" stroke-dasharray="18 82" stroke-dashoffset="-57" transform="rotate(-90 18 18)"/>
+              <text x="18" y="19" text-anchor="middle" font-size="5" fill="var(--text-2)" font-family="IBM Plex Mono">1,247</text>
+              <text x="18" y="24" text-anchor="middle" font-size="3.2" fill="var(--text-3)" font-family="IBM Plex Mono">patients</text>
+            </svg>
+          </div>
+          <div class="donut-legend">
+            <div class="legend-item"><div class="legend-dot" style="background:#1d9e75"></div> G1/G2 12%</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#0db8a8"></div> G3a 18%</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#3b7dd8"></div> G3b 24%</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#d4a017"></div> G4 28%</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#e24b4a"></div> G5/D 18%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PATIENTS PAGE ── -->
+    <div class="page" id="page-patients">
+      <div class="section-head">
+        <div>
+          <div class="section-title">病患管理</div>
+          <div class="section-sub">Patient Registry</div>
+        </div>
+        <div id="patient-actions"></div>
+      </div>
+      <div id="pii-warning"></div>
+      <div class="table-card">
+        <div class="table-toolbar">
+          <input class="search-input" placeholder="搜尋 MRN / 姓名..." id="pt-search">
+          <select class="role-select" style="width:auto" id="stage-filter" onchange="filterPatients()">
+            <option value="">全部分期</option>
+            <option value="G3b">G3b</option>
+            <option value="G4">G4</option>
+            <option value="G5">G5</option>
+          </select>
+          <div style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--text-3)">共 1,247 筆</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>MRN</th>
+              <th id="col-name">姓名</th>
+              <th>分期</th>
+              <th>病因</th>
+              <th>最新 eGFR</th>
+              <th>BP 控制</th>
+              <th>SGLT-2i</th>
+              <th>主治醫師</th>
+            </tr>
+          </thead>
+          <tbody id="patient-tbody"></tbody>
+        </table>
+        <div class="pagination">
+          <div class="page-info">顯示 1–10 / 1,247 筆</div>
+          <div class="page-btns">
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <span style="color:var(--text-3);font-size:11px;padding:4px 4px">…</span>
+            <button class="page-btn">125</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PHYSICIANS PAGE ── -->
+    <div class="page" id="page-physicians">
+      <div class="section-head">
+        <div>
+          <div class="section-title">醫師品質計分卡</div>
+          <div class="section-sub">Physician Quality Scorecard · 2025 Q1</div>
+        </div>
+        <div id="physician-actions"></div>
+      </div>
+      <div id="physician-forbidden"></div>
+      <div id="scorecard-area"></div>
+    </div>
+
+    <!-- ── METRICS PAGE ── -->
+    <div class="page" id="page-metrics">
+      <div class="section-head">
+        <div>
+          <div class="section-title">品質指標趨勢</div>
+          <div class="section-sub">Quality Metrics Trend · 2024–2025</div>
+        </div>
+      </div>
+      <div class="chart-card" style="margin-bottom:14px">
+        <div class="chart-title">季度品質指標趨勢</div>
+        <div class="chart-sub">BP 控制率 / SGLT-2i 使用率 / 計畫性透析率</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:8px">
+          <div style="text-align:center;padding:8px;font-family:var(--mono);font-size:10px;color:var(--text-3)">2024 Q2</div>
+          <div style="text-align:center;padding:8px;font-family:var(--mono);font-size:10px;color:var(--text-3)">2024 Q3</div>
+          <div style="text-align:center;padding:8px;font-family:var(--mono);font-size:10px;color:var(--text-3)">2024 Q4</div>
+          <div style="text-align:center;padding:8px;font-family:var(--mono);font-size:10px;color:var(--teal)">2025 Q1</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;margin-top:4px">
+          <div>
+            <div style="font-size:11px;color:var(--teal);font-family:var(--mono);margin-bottom:4px">BP 控制率</div>
+            <div style="display:flex;gap:2px;align-items:flex-end;height:40px">
+              <div style="flex:1;background:var(--teal);opacity:.3;height:57%;border-radius:2px 2px 0 0"></div>
+              <div style="flex:1;background:var(--teal);opacity:.5;height:63%;border-radius:2px 2px 0 0"></div>
+              <div style="flex:1;background:var(--teal);opacity:.7;height:65%;border-radius:2px 2px 0 0"></div>
+              <div style="flex:1;background:var(--teal);height:68%;border-radius:2px 2px 0 0"></div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;color:var(--blue);font-family:var(--mono);margin-bottom:4px">SGLT-2i 使用率</div>
+            <div style="display:flex;gap:2px;align-items:flex-end;height:40px">
+              <div style="flex:1;background:var(--blue);opacity:.3;height:28%;border-radius:2px 2px 0 0"></div>
+              <div style="flex:1;background:var(--blue);opacity:.5;height:32%;border-radius:2px 2px 0 0"></div>
+              <div style="flex:1;background:var(--blue);opacity:.7;height:34%;border-radius:2px 2px 0 0"></div>
+              <div style="flex:1;background:var(--blue);height:42%;border-radius:2px 2px 0 0"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-toolbar"><span style="font-size:13px;font-weight:500;color:var(--text-1)">需要關注的病患</span><span style="font-family:var(--mono);font-size:10px;color:var(--red);padding:3px 8px;background:var(--red-dim);border-radius:3px;margin-left:8px">Care Gaps</span></div>
+        <table>
+          <thead><tr><th>MRN</th><th>姓名</th><th>分期</th><th>問題</th><th>主治醫師</th></tr></thead>
+          <tbody>
+            <tr><td class="bold">P003421</td><td id="care-gap-name-1">王○○</td><td><span class="stage-badge" style="background:var(--amber-dim);color:var(--amber)">G4</span></td><td><span class="tag tag-red">SGLT-2i 未開立</span> <span class="tag tag-amber">BP 未達標</span></td><td>陳腎科醫師</td></tr>
+            <tr><td class="bold">P007812</td><td id="care-gap-name-2">李○○</td><td><span class="stage-badge" style="background:var(--red-dim);color:var(--red)">G5</span></td><td><span class="tag tag-red">未完成 Pre-ESRD 衛教</span></td><td>林主治醫師</td></tr>
+            <tr><td class="bold">P001156</td><td id="care-gap-name-3">張○○</td><td><span class="stage-badge" style="background:var(--amber-dim);color:var(--amber)">G3b</span></td><td><span class="tag tag-amber">逾 12 個月未測 uACR</span></td><td>黃腎科醫師</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS PAGE ── -->
+    <div class="page" id="page-users">
+      <div class="section-head">
+        <div><div class="section-title">使用者與權限管理</div><div class="section-sub">RBAC Access Control Matrix</div></div>
+        <button class="btn btn-primary">+ 新增使用者</button>
+      </div>
+      <div class="table-card" style="margin-bottom:20px">
+        <div class="table-toolbar"><span style="font-size:13px;font-weight:500;color:var(--text-1)">使用者清單</span></div>
+        <table>
+          <thead><tr><th>姓名</th><th>Email</th><th>角色</th><th>狀態</th><th>最後登入</th></tr></thead>
+          <tbody>
+            <tr><td class="bold">系統管理員</td><td>admin@chimei.org.tw</td><td><span class="tag tag-red">ADMIN</span></td><td><span class="status-dot"><span class="dot" style="background:var(--green)"></span>啟用</span></td><td style="font-family:var(--mono);font-size:11px">2025-03-24</td></tr>
+            <tr><td class="bold">陳腎科醫師</td><td>nephro1@chimei.org.tw</td><td><span class="tag tag-blue">NEPHROLOGIST</span></td><td><span class="status-dot"><span class="dot" style="background:var(--green)"></span>啟用</span></td><td style="font-family:var(--mono);font-size:11px">2025-03-25</td></tr>
+            <tr><td class="bold">林主治醫師</td><td>md1@chimei.org.tw</td><td><span class="tag tag-green">PHYSICIAN</span></td><td><span class="status-dot"><span class="dot" style="background:var(--green)"></span>啟用</span></td><td style="font-family:var(--mono);font-size:11px">2025-03-25</td></tr>
+            <tr><td class="bold">王護理師</td><td>nurse1@chimei.org.tw</td><td><span class="tag tag-teal">NURSE</span></td><td><span class="status-dot"><span class="dot" style="background:var(--green)"></span>啟用</span></td><td style="font-family:var(--mono);font-size:11px">2025-03-24</td></tr>
+            <tr><td class="bold">張分析師</td><td>analyst1@chimei.org.tw</td><td><span class="tag tag-amber">ANALYST</span></td><td><span class="status-dot"><span class="dot" style="background:var(--amber)"></span>待啟用</span></td><td style="font-family:var(--mono);font-size:11px">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">權限矩陣 — Role × Resource</div>
+        <div class="chart-sub">● 完整權限 &nbsp; ◐ 部分權限 &nbsp; · 無存取</div>
+        <div style="overflow-x:auto;margin-top:12px">
+        <table class="matrix-table">
+          <thead><tr><th>資源 / Resource</th><th>ADMIN</th><th>NEPHROLOG.</th><th>PHYSICIAN</th><th>NURSE</th><th>PHARMACIST</th><th>ANALYST</th><th>READONLY</th></tr></thead>
+          <tbody>
+            <tr><td>病患資料 patients</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td></tr>
+            <tr><td>個資 PII (身分證/電話)</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-none">·</td><td class="perm-none">·</td></tr>
+            <tr><td>醫師資料 physicians</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+            <tr><td>檢驗 labs</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+            <tr><td>生命徵象 vitals</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-full">●</td><td class="perm-none">·</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+            <tr><td>用藥 medications</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+            <tr><td>住院 hospitalizations</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-none">·</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+            <tr><td>透析事件 ESRD</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+            <tr><td>病患品質指標</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-full">●</td><td class="perm-none">·</td></tr>
+            <tr><td>醫師計分卡</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-full">●</td><td class="perm-none">·</td></tr>
+            <tr><td>全院指標概覽</td><td class="perm-full">●</td><td class="perm-full">●</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-partial">◐</td><td class="perm-full">●</td><td class="perm-full">●</td></tr>
+            <tr><td>使用者管理 users</td><td class="perm-full">●</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td></tr>
+            <tr><td>稽核紀錄 audit</td><td class="perm-full">●</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-none">·</td><td class="perm-partial">◐</td><td class="perm-none">·</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUDIT PAGE ── -->
+    <div class="page" id="page-audit">
+      <div class="section-head">
+        <div><div class="section-title">稽核紀錄</div><div class="section-sub">Audit Log · 個資存取追蹤</div></div>
+      </div>
+      <div class="table-card">
+        <table>
+          <thead><tr><th>時間</th><th>使用者</th><th>角色</th><th>操作</th><th>資源</th><th>IP</th></tr></thead>
+          <tbody>
+            <tr><td style="font-family:var(--mono);font-size:11px">2025-03-25 09:14</td><td>陳腎科醫師</td><td><span class="tag tag-blue" style="font-size:9px">NEPHRO</span></td><td><span class="tag tag-teal" style="font-size:9px">READ</span></td><td>Patient P003421 PII</td><td style="font-family:var(--mono);font-size:11px">10.0.1.44</td></tr>
+            <tr><td style="font-family:var(--mono);font-size:11px">2025-03-25 08:52</td><td>王護理師</td><td><span class="tag tag-teal" style="font-size:9px">NURSE</span></td><td><span class="tag tag-green" style="font-size:9px">CREATE</span></td><td>Vital signs P007812</td><td style="font-family:var(--mono);font-size:11px">10.0.2.11</td></tr>
+            <tr><td style="font-family:var(--mono);font-size:11px">2025-03-25 08:30</td><td>系統管理員</td><td><span class="tag tag-red" style="font-size:9px">ADMIN</span></td><td><span class="tag tag-amber" style="font-size:9px">UPDATE</span></td><td>User role — 張分析師</td><td style="font-family:var(--mono);font-size:11px">10.0.0.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ── RBAC State ─────────────────────────────────────────────
+const ROLES = {
+  ADMIN:        { labelZh:'系統管理員', color:'#e24b4a', bg:'#2a0f0f' },
+  NEPHROLOGIST: { labelZh:'腎臟科醫師', color:'#3b7dd8', bg:'#0e1e3a' },
+  PHYSICIAN:    { labelZh:'一般科醫師', color:'#1d9e75', bg:'#072318' },
+  NURSE:        { labelZh:'護理師',    color:'#7c5cbf', bg:'#1a0f38' },
+  PHARMACIST:   { labelZh:'藥師',      color:'#d4a017', bg:'#2e2000' },
+  ANALYST:      { labelZh:'資料分析師', color:'#0ea5e9', bg:'#051b2c' },
+  READONLY:     { labelZh:'唯讀檢視',  color:'#888780', bg:'#1a1a1a' },
+};
+
+const PERMISSIONS = {
+  ADMIN:        ['patients:read','patients:create','patient_pii:read','physicians:read','physicians:create','labs:read','labs:create','vitals:read','vitals:create','medications:read','medications:create','metrics_patient:read','metrics_physician:read','metrics_population:read','users:read','audit_log:read'],
+  NEPHROLOGIST: ['patients:read','patients:create','patient_pii:read','physicians:read','labs:read','labs:create','vitals:read','vitals:create','medications:read','medications:create','metrics_patient:read','metrics_physician:read','metrics_population:read'],
+  PHYSICIAN:    ['patients:read','patients:create','patient_pii:read','labs:read','labs:create','vitals:read','vitals:create','medications:read','medications:create','metrics_patient:read','metrics_population:read'],
+  NURSE:        ['patients:read','patient_pii:read','labs:read','labs:create','vitals:read','vitals:create','medications:read','metrics_patient:read'],
+  PHARMACIST:   ['patients:read','patient_pii:read','labs:read','medications:read','medications:create','metrics_patient:read'],
+  ANALYST:      ['patients:read','labs:read','vitals:read','medications:read','metrics_patient:read','metrics_physician:read','metrics_population:read','audit_log:read'],
+  READONLY:     ['patients:read','metrics_population:read'],
+};
+
+const NAV = [
+  { key:'dashboard', label:'儀表板', icon:'▦', perm:'metrics_population:read', page:'dashboard' },
+  { key:'patients',  label:'病患管理', icon:'⊞', perm:'patients:read',           page:'patients'  },
+  { key:'physicians',label:'醫師計分卡',icon:'⊕', perm:'metrics_physician:read',  page:'physicians'},
+  { key:'metrics',   label:'品質指標', icon:'◈', perm:'metrics_population:read', page:'metrics'   },
+  { key:'users',     label:'使用者管理',icon:'⊗', perm:'users:read',              page:'users'     },
+  { key:'audit',     label:'稽核紀錄', icon:'☰', perm:'audit_log:read',          page:'audit'     },
+];
+
+// Sample patients
+const PATIENTS = [
+  {mrn:'P000001',name:'王小明',nameAnon:'王○○',stage:'G3b',etiology:'糖尿病腎病',egfr:32,bp:true,sglt2i:true,doc:'陳腎科'},
+  {mrn:'P000042',name:'李美華',nameAnon:'李○○',stage:'G4',etiology:'高血壓腎病',egfr:22,bp:false,sglt2i:false,doc:'陳腎科'},
+  {mrn:'P000157',name:'張志偉',nameAnon:'張○○',stage:'G3a',etiology:'IgA 腎病',egfr:48,bp:true,sglt2i:false,doc:'黃腎科'},
+  {mrn:'P000289',name:'陳淑芬',nameAnon:'陳○○',stage:'G5',etiology:'多囊腎',egfr:11,bp:false,sglt2i:false,doc:'林主治'},
+  {mrn:'P000334',name:'林建宏',nameAnon:'林○○',stage:'G2',etiology:'慢性間質性腎炎',egfr:72,bp:true,sglt2i:true,doc:'黃腎科'},
+  {mrn:'P000421',name:'黃素珍',nameAnon:'黃○○',stage:'G4',etiology:'糖尿病腎病',egfr:18,bp:false,sglt2i:true,doc:'陳腎科'},
+  {mrn:'P000512',name:'吳俊男',nameAnon:'吳○○',stage:'G3b',etiology:'高血壓腎病',egfr:38,bp:true,sglt2i:false,doc:'林主治'},
+  {mrn:'P000678',name:'周雅婷',nameAnon:'周○○',stage:'G1',etiology:'狼瘡性腎炎',egfr:95,bp:true,sglt2i:false,doc:'黃腎科'},
+  {mrn:'P000734',name:'鄭明達',nameAnon:'鄭○○',stage:'G5D',etiology:'糖尿病腎病',egfr:8,bp:false,sglt2i:false,doc:'陳腎科'},
+  {mrn:'P000891',name:'許淑雲',nameAnon:'許○○',stage:'G3a',etiology:'慢性腎絲球炎',egfr:52,bp:true,sglt2i:true,doc:'林主治'},
+];
+
+const STAGE_COLORS = {G1:'#1d9e75',G2:'#3b7dd8',G3a:'#0db8a8',G3b:'#d4a017',G4:'#ef9f27',G5:'#e24b4a',G5D:'#a32d2d'};
+
+let currentRole = 'NEPHROLOGIST';
+let currentPage = 'dashboard';
+
+function can(perm){ return PERMISSIONS[currentRole]?.includes(perm) }
+
+function setRole(role) {
+  currentRole = role;
+  const meta = ROLES[role];
+
+  // Badge
+  const badge = document.getElementById('role-badge');
+  badge.textContent = meta.labelZh;
+  badge.style.background = meta.bg;
+  badge.style.color = meta.color;
+  badge.style.border = `1px solid ${meta.color}40`;
+
+  // User pill
+  const avatar = document.getElementById('user-avatar');
+  avatar.style.background = meta.bg;
+  avatar.style.border = `1px solid ${meta.color}60`;
+  avatar.style.color = meta.color;
+  avatar.textContent = meta.labelZh[0];
+  document.getElementById('user-name-label').textContent = demoUserName(role);
+  document.getElementById('user-role-label').textContent = role;
+
+  renderNav();
+  renderCurrentPage();
+}
+
+function demoUserName(role) {
+  return {ADMIN:'系統管理員',NEPHROLOGIST:'陳腎科醫師',PHYSICIAN:'林主治醫師',NURSE:'王護理師',PHARMACIST:'李藥師',ANALYST:'張分析師',READONLY:'訪客'}[role];
+}
+
+function renderNav() {
+  const nav = document.getElementById('sidebar-nav');
+  nav.innerHTML = '<div class="nav-label">主選單</div>';
+  NAV.forEach(item => {
+    if (!can(item.perm)) return;
+    const div = document.createElement('div');
+    div.className = 'nav-item' + (currentPage === item.page ? ' active' : '');
+    div.innerHTML = `<span style="font-size:13px">${item.icon}</span><span>${item.label}</span>`;
+    div.onclick = () => navigateTo(item.page, item.label);
+    nav.appendChild(div);
+  });
+}
+
+function navigateTo(page, label) {
+  currentPage = page;
+  document.getElementById('topbar-title').textContent = label || page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page)?.classList.add('active');
+  renderNav();
+  renderCurrentPage();
+}
+
+function renderCurrentPage() {
+  if (currentPage === 'patients') renderPatientsPage();
+  if (currentPage === 'physicians') renderPhysiciansPage();
+  if (currentPage === 'dashboard') renderDashboardActions();
+  if (currentPage === 'metrics') renderMetricsCareGaps();
+}
+
+function renderDashboardActions() {
+  const el = document.getElementById('dash-actions');
+  if (can('patients:create')) {
+    el.innerHTML = '<button class="btn btn-ghost">↓ 匯出報告</button>';
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function renderPatientsPage() {
+  // PII warning
+  const piiWarn = document.getElementById('pii-warning');
+  if (!can('patient_pii:read')) {
+    piiWarn.innerHTML = '<div class="pii-note">⚠ 您的角色無 PII 存取權限，個人識別資料已遮蔽</div>';
+  } else {
+    piiWarn.innerHTML = '';
+  }
+  // Column header
+  const colName = document.getElementById('col-name');
+  if (colName) colName.textContent = can('patient_pii:read') ? '姓名' : '姓名（遮蔽）';
+  // Add button
+  const actions = document.getElementById('patient-actions');
+  actions.innerHTML = can('patients:create')
+    ? '<button class="btn btn-primary">+ 新增病患</button>'
+    : '';
+  // Table
+  const tbody = document.getElementById('patient-tbody');
+  tbody.innerHTML = PATIENTS.map(p => {
+    const nameCell = can('patient_pii:read')
+      ? p.name
+      : `<span class="pii-masked">${p.name}</span>`;
+    const sc = STAGE_COLORS[p.stage] || '#888';
+    const bgc = sc + '22';
+    return `<tr>
+      <td class="bold" style="font-family:var(--mono)">${p.mrn}</td>
+      <td>${nameCell}</td>
+      <td><span class="stage-badge" style="background:${bgc};color:${sc}">${p.stage}</span></td>
+      <td>${p.etiology}</td>
+      <td style="font-family:var(--mono);font-weight:500;color:${p.egfr<30?'var(--red)':p.egfr<60?'var(--amber)':'var(--green)'}">${p.egfr}</td>
+      <td>${p.bp ? '<span class="status-dot"><span class="dot" style="background:var(--green)"></span>達標</span>' : '<span class="status-dot"><span class="dot" style="background:var(--red)"></span>未達標</span>'}</td>
+      <td>${p.sglt2i ? '<span class="tag tag-teal">是</span>' : '<span class="tag" style="color:var(--text-3);border-color:var(--border)">否</span>'}</td>
+      <td>${p.doc}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPhysiciansPage() {
+  const forbidden = document.getElementById('physician-forbidden');
+  const area = document.getElementById('scorecard-area');
+  const actions = document.getElementById('physician-actions');
+
+  if (!can('metrics_physician:read')) {
+    forbidden.innerHTML = `<div class="forbidden"><div class="forbidden-icon">⊘</div><div class="forbidden-title">存取受限</div><div class="forbidden-msg">您的角色（${ROLES[currentRole].labelZh}）無醫師計分卡存取權限</div></div>`;
+    area.innerHTML = '';
+    actions.innerHTML = '';
+    return;
+  }
+  forbidden.innerHTML = '';
+  actions.innerHTML = can('physicians:create') ? '<button class="btn btn-primary">+ 新增醫師</button>' : '';
+  area.innerHTML = `
+  <div class="scorecard-grid">
+    ${[
+      {name:'陳腎科醫師',panel:148,bp:72,sglt:58,uacr:81,slope:-3.2,rrt:65,dm:64,raas:82,fin:26},
+      {name:'黃腎科醫師',panel:132,bp:68,sglt:45,uacr:76,slope:-3.8,rrt:52,dm:55,raas:71,fin:18},
+      {name:'林主治醫師',panel:89,bp:61,sglt:33,uacr:70,slope:-4.5,rrt:44,dm:48,raas:68,fin:9},
+    ].map(d => `
+    <div class="score-card">
+      <div class="score-header">
+        <div>
+          <div class="score-name">${d.name}</div>
+          <div class="score-panel" style="font-family:var(--mono);font-size:10px;color:var(--text-3)">Panel: ${d.panel} 人</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:20px;font-weight:500;color:${d.bp>=70?'var(--green)':d.bp>=60?'var(--amber)':'var(--red)'}">${Math.round((d.bp+d.sglt+d.uacr)/3)}%</div>
+      </div>
+      <div class="score-metrics">
+        ${[['BP 控制率',d.bp,'var(--teal)'],['SGLT-2i 率',d.sglt,'var(--blue)'],['uACR 測定率',d.uacr,'var(--purple)'],['計畫透析率',d.rrt,'var(--amber)'],['DM 控制率',d.dm,'var(--green)'],['RAASi',d.raas,'var(--blue)'],['Finerenone',d.fin,'var(--purple)']].map(([label,val,color])=>`
+        <div class="score-metric-row">
+          <div class="score-metric-name">${label}</div>
+          <div class="score-bar-wrap">
+            <div class="score-bar-track"><div class="score-bar-fill" style="width:${val}%;background:${color}"></div></div>
+            <div class="score-pct">${val}%</div>
+          </div>
+        </div>`).join('')}
+        <div style="padding-top:6px;border-top:1px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--text-3)">
+          Median eGFR slope: <span style="color:${d.slope<-4?'var(--red)':'var(--amber)'}">${d.slope} ml/min/yr</span>
+        </div>
+      </div>
+    </div>`).join('')}
+  </div>`;
+}
+
+function renderMetricsCareGaps() {
+  // Show/hide patient names in care gaps based on PII permission
+  ['1','2','3'].forEach(i => {
+    const el = document.getElementById('care-gap-name-' + i);
+    if (!el) return;
+    const names = {1:'王大明', 2:'李美華', 3:'張志偉'};
+    const anons = {1:'王○○', 2:'李○○', 3:'張○○'};
+    if (can('patient_pii:read')) {
+      el.textContent = names[i];
+      el.classList.remove('pii-masked');
+    } else {
+      el.textContent = anons[i];
+      el.classList.add('pii-masked');
+    }
+  });
+}
+
+// Init
+setRole('NEPHROLOGIST');
+document.getElementById('role-select').value = 'NEPHROLOGIST';
+navigateTo('dashboard', '儀表板');
+</script>
+</body>
+</html>
